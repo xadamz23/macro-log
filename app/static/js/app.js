@@ -179,6 +179,22 @@ document.addEventListener("alpine:init", () => {
       this.mode = mode;
       if (mode === "describe") this.$nextTick(() => this.$refs.describe.focus());
     },
+    // Chrome scrolls a focused field only just into view, which leaves the form's Estimate button under the keyboard.
+    // Once the keyboard has resized the viewport, scroll the sheet the rest of the way. With no resize (the keyboard
+    // was already up, or desktop) the fallback runs, and "nearest" doesn't move a button that's already in view.
+    showSubmit(event) {
+      const button = event.target.form.querySelector("[type=submit]");
+      let timer = setTimeout(reveal, 600);
+      function settle() {
+        clearTimeout(timer);
+        timer = setTimeout(reveal, 150);
+      }
+      function reveal() {
+        window.removeEventListener("resize", settle);
+        button.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      window.addEventListener("resize", settle);
+    },
     startWaiting() {
       this.cancelDictating();
       this.busy = true;

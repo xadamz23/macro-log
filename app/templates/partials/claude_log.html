@@ -44,14 +44,14 @@
   </div>
 
   {# No photo here, so no fork toggle: Claude estimates from the words alone. #}
-  <form class="stack" x-show="step === 'pick' && mode === 'describe'" hx-post="/entries/estimate" hx-target="#claude-estimate"
+  <form class="stack claude-form" x-show="step === 'pick' && mode === 'describe'" hx-post="/entries/estimate" hx-target="#claude-estimate"
         hx-swap="innerHTML" hx-sync="this:drop" @htmx:before-request="startWaiting()" @htmx:after-request="finished($event)">
     <input type="hidden" name="day" value="{{ day_value }}">
     <div class="field">
       <div class="field-head"><label for="claude-what">What did you have?</label>{{ listen_badge() }}</div>
       <div class="describe-box dictate-box" :class="{ 'is-busy': busy, 'is-listening': listening }" :inert="busy">
         <textarea class="glass-input" id="claude-what" name="what" rows="3" maxlength="500" autocomplete="off" x-model="what"
-                  x-ref="describe" :placeholder="listening ? 'Listening…' : 'e.g. large coke from mcdonalds'"
+                  x-ref="describe" @focus="showSubmit($event)" :placeholder="listening ? 'Listening…' : 'e.g. large coke from mcdonalds'"
                   @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); $el.form.requestSubmit() }"></textarea>
         {{ dictate_button() }}
         <template x-if="busy"><div class="describe-scan" aria-hidden="true"></div></template>
@@ -62,7 +62,7 @@
             x-text="busy ? waitMessage : 'Estimate'">Estimate</button>
   </form>
 
-  <form class="stack" x-show="step === 'preview'" hx-post="/entries/estimate" hx-target="#claude-estimate" hx-swap="innerHTML"
+  <form class="stack claude-form" x-show="step === 'preview'" hx-post="/entries/estimate" hx-target="#claude-estimate" hx-swap="innerHTML"
         hx-encoding="multipart/form-data" hx-sync="this:drop"
         @htmx:config-request="attach($event)" @htmx:before-request="startWaiting()" @htmx:after-request="finished($event)">
     <input type="hidden" name="day" value="{{ day_value }}">
@@ -76,7 +76,7 @@
       <div class="field">
         <div class="field-head"><label for="photo-what">What is it?</label>{{ listen_badge() }}</div>
         <div class="dictate-box" :class="listening && 'is-listening'">
-          <textarea class="glass-input" id="photo-what" name="what" rows="3" maxlength="500" autocomplete="off" x-model="what"
+          <textarea class="glass-input" id="photo-what" name="what" rows="3" maxlength="500" autocomplete="off" x-model="what" @focus="showSubmit($event)"
                     :placeholder="listening ? 'Listening…' : 'e.g. chicken burrito bowl with rice and guac'"
                     @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); $el.form.requestSubmit() }"></textarea>
           {{ dictate_button() }}

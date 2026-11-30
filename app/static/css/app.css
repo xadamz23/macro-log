@@ -536,6 +536,8 @@ textarea { resize: vertical; }
 .m-carbs { color: var(--carbs); }
 .photo-fields { transition: opacity 0.2s; }
 .photo-fields.is-busy { opacity: 0.5; }
+/* showSubmit in app.js scrolls Estimate above the keyboard; leave a gap rather than sit it on the keyboard's edge. */
+.claude-form > [type=submit] { scroll-margin-bottom: 16px; }
 .btn.accent:disabled { opacity: 0.85; cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
   .photo-scan::before, .describe-scan::before, .dictate.is-listening::before, .dictate.is-listening::after { display: none; }
