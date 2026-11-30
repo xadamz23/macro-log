@@ -33,15 +33,13 @@ def _parse_day(raw, today: date) -> date:
 
 
 def _refresh(
-    request: Request, db, day: date, today: date, tz: str, estimator, *, toast_entry=None, toast_detail=None, headers=None
+    request: Request, db, day: date, today: date, tz: str, estimator, *, headers=None
 ):
     context = {
         **day_context(db, day, today),
         **sheet_context(db, day, today, photo_enabled=estimator is not None),
         "tz": tz,
         "oob": True,
-        "toast_entry": toast_entry,
-        "toast_detail": toast_detail,
     }
     return templates.TemplateResponse(request, "partials/day_refresh.html", context, headers=headers)
 
@@ -96,7 +94,7 @@ async def create_entry_route(request: Request, db: DB, tz: TZ, today: Today, est
     if save_quick:
         quick_food_id = create_quick_food(db, name=name, serving_label=serving_label, macros=form.macros).id
     entry = create_entry(db, day=day, macros=form.macros, name=name, quick_food_id=quick_food_id)
-    return _refresh(request, db, day, today, tz, estimator, toast_entry=entry, headers={"HX-Trigger": "entry-logged"})
+    return _refresh(request, db, day, today, tz, estimator, headers={"HX-Trigger": "entry-logged"})
 
 
 @router.post("/entries/estimate", response_class=HTMLResponse)
@@ -154,7 +152,7 @@ async def log_quick_food_route(food_id: int, request: Request, db: DB, tz: TZ, t
         raise HTTPException(status_code=422, detail="Invalid servings") from None
     day = _parse_day(data.get("day"), today)
     entry = log_quick_food(db, food, day=day, servings=servings)
-    return _refresh(request, db, day, today, tz, estimator, toast_entry=entry, headers={"HX-Trigger": "entry-logged"})
+    return _refresh(request, db, day, today, tz, estimator, headers={"HX-Trigger": "entry-logged"})
 
 
 @router.post("/recent-foods/hide", response_class=HTMLResponse)

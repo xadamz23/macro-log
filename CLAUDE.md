@@ -94,7 +94,6 @@ Tailwind or build step, so a new class works as soon as it's in that file.
   `sheet_context` in `app/views.py`, include the partial after the quick foods in `log_sheet.html` and make its outer
   check `{% if quick_foods or recent %}`; or revert the commit that parked it (`git log --grep "park the Recent"`).
   Last commit with it on: `924f8a1`.
-- **Undo on the logged toast:** the Undo button on the "Logged <name>" toast is commented out in
-  `partials/day_refresh.html`, at the user's request because it was annoying them. The toast itself stays, shortened
-  from 6s to 2s (12s to 4s when it carries a detail line). To bring Undo back, remove the `{# … #}` around the button.
-  Last commit with Undo: `1bc00c0`.
+- **Logged toast:** the "Logged <name>" toast after logging food was removed at the user's request (it and its
+  Undo button, parked earlier, were annoying them). Only error toasts (`showToast` in `app.js`) use the `#toast` slot now.
+  Last commit with the toast: `f0a467d`; with Undo on: `1bc00c0`.

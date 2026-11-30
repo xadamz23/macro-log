@@ -22,8 +22,7 @@ def test_create_entry_autofills_calories_and_returns_oob(client, db):
     assert 'id="day-kpis" class="day-kpis desktop-only" hx-swap-oob="true"' in r.text
     assert 'id="entries" class="card glass entries" hx-swap-oob="true"' in r.text
     assert 'id="week-strip" class="week desktop-only" aria-label="This week" hx-swap-oob="true"' in r.text
-    assert "Logged Oats" in r.text
-    assert "Undo" not in r.text  # Undo is parked
+    assert "Logged Oats" not in r.text  # no toast after logging
     [entry] = list_entries(db, TODAY)
     assert (entry.name, entry.calories) == ("Oats", 245)
 

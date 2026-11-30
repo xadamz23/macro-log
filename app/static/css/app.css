@@ -555,8 +555,6 @@ textarea { resize: vertical; }
   border-radius: 12px;
   color: var(--text);
 }
-.toast-detail { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--muted); }
-.toast button { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .toast.error { background: color-mix(in srgb, var(--danger-fill) 80%, transparent); color: #fff; }
 
 /* Lists (settings, foods, history) */
