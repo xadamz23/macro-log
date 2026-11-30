@@ -45,9 +45,13 @@
   <nav class="bottom-nav glass-strong" aria-label="Main" x-data data-prefetch>
     {{ nav_item("today", "/", "Today") }}
     {{ nav_item("history", "/history", "History") }}
-    {% block log_button %}<a href="/?log=1" class="log-btn" aria-label="Log food">{{ icon("plus") }}</a>{% endblock %}
     {{ nav_item("foods", "/settings/foods", "Foods") }}
     {{ nav_item("weight", "/weight", "Weight") }}
   </nav>
+  {# Phones: a round floating button above the nav's right end logs food. It opens the sheet on the day page and
+     links to /?log=1 elsewhere; the wrapper keeps that link prefetched like the nav's. #}
+  <div class="fab-slot" x-data data-prefetch>
+    {% block log_button %}<a href="/?log=1" class="fab accent" aria-label="Log food">{{ icon("plus") }}</a>{% endblock %}
+  </div>
 </body>
 </html>
