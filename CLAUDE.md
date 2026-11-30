@@ -48,9 +48,9 @@ Tailwind or build step, so a new class works as soon as it's in that file.
 - **Range/filter tabs:** `.segmented.glass` holding buttons; the active one gets `accent` (via Alpine `:class`).
 - **Bottom nav** floats clear of the screen edges, 64px tall, sized to its items and centered. The current item is a
   soft white glass tile (16% white, icon and label) with an `--accent` icon, matching watchlist, reconcile and atmos.
-  It holds four 72px page items. Logging food is a round 60px `.fab accent` floating 14px above the bar's right end
-  (`log_button` block, outside the nav in a `data-prefetch` wrapper); `.page` bottom padding and the toast clear it.
-  It hides with the nav when the keyboard is up, and on desktop. Mark the current item with
+  It holds four 72px page items. Logging food is a round 60px `.fab accent` floating 14px above the bar's right end,
+  on the day page only (`log_button` block, empty in `base.html`, filled in `today.html`); `.page-day` bottom padding
+  and the toast (via `body:has(.fab)`) clear it. It hides with the nav when the keyboard is up, and on desktop. Mark the current item with
   `aria-current="page"` (the `nav_item` macro in `base.html` does this); don't add an `active` class.
 - **No overscroll stretch:** `html` has `overscroll-behavior-y: none`. Android Chrome's stretch otherwise stretches the
   whole viewport, fixed bottom nav included. It also turns off pull-to-refresh. (`contain` on the root keeps the stretch.)

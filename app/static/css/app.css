@@ -150,9 +150,10 @@ select.glass-input option { background: #10181c; color: var(--text); }
 .page {
   max-width: 640px;
   margin: 0 auto;
-  /* Room for the nav and the log button above it, so the last entry can scroll clear of both. */
-  padding: 16px 16px calc(var(--fab-bottom) + var(--fab) + 16px);
+  padding: 16px 16px calc(var(--nav-h) + var(--nav-bottom) + 32px);
 }
+/* The day page also has the log button above the nav: room for it too, so the last entry can scroll clear. */
+.page-day { padding-bottom: calc(var(--fab-bottom) + var(--fab) + 16px); }
 h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
 h2 {
   margin: 0 0 12px;
@@ -326,7 +327,7 @@ textarea { resize: vertical; }
 
 /* Bottom nav: a glass panel floating clear of the screen edges (and the home indicator), sized to its
    items and centered. The current item is a soft white glass tile with an accent icon (as in watchlist,
-   reconcile and atmos). Logging food isn't in the bar: it's the round .fab above the bar's right end.
+   reconcile and atmos). Logging food isn't in the bar: the day page has the round .fab above its right end.
    Rounded corners rather than pill ends, so the ends don't curve in beside the outer items. */
 .bottom-nav {
   position: fixed; z-index: 20;
@@ -546,10 +547,11 @@ textarea { resize: vertical; }
 /* Toast */
 .toast-slot {
   position: fixed; left: 16px; right: 16px; z-index: 40;
-  bottom: calc(var(--fab-bottom) + var(--fab) + 12px);
+  bottom: calc(var(--nav-h) + var(--nav-bottom) + 12px);
   display: flex; justify-content: center;
   pointer-events: none;
 }
+body:has(.fab) .toast-slot { bottom: calc(var(--fab-bottom) + var(--fab) + 12px); }
 .toast {
   pointer-events: auto;
   display: flex; align-items: center; gap: 16px;
