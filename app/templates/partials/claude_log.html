@@ -16,19 +16,20 @@
   </span>
 </button>
 
-<div class="stack" x-show="step" x-cloak>
+<div class="stack" x-show="claudeStep()" x-cloak>
   <div class="photo-head">
     <button type="button" class="icon-btn btn-glass" @click="back()" :disabled="busy" aria-label="Back">‹</button>
-    <div class="section-label" x-text="step === 'check' ? 'Claude’s estimate' : 'Log with Claude'">Log with Claude</div>
+    <div class="section-label" x-text="step === 'check' ? (label ? 'Claude’s reading of the label' : 'Claude’s estimate') : (label ? 'Photo the label' : 'Log with Claude')">Log with Claude</div>
   </div>
 
-  <div class="segmented glass is-full" role="group" aria-label="Log from" x-show="step === 'pick'">
+  {# Label mode (from a barcode nobody had): photo only, of the Nutrition Facts panel, with no fork. #}
+  <div class="segmented glass is-full" role="group" aria-label="Log from" x-show="step === 'pick' && !label">
     <button type="button" :class="mode === 'photo' && 'accent'" :aria-pressed="mode === 'photo'" :disabled="busy" @click="setMode('photo')">{{ icon("camera") }}Photo</button>
     <button type="button" :class="mode === 'describe' && 'accent'" :aria-pressed="mode === 'describe'" :disabled="busy" @click="setMode('describe')">{{ icon("chat") }}Describe</button>
   </div>
 
   <div class="stack" x-show="step === 'pick' && mode === 'photo'">
-    <p class="hint">Get the whole plate in frame, with a fork beside it for scale.</p>
+    <p class="hint" x-text="label ? 'Get the whole Nutrition Facts panel in frame, flat and sharp.' : 'Get the whole plate in frame, with a fork beside it for scale.'">Get the whole plate in frame, with a fork beside it for scale.</p>
     <div class="photo-picks">
       <button type="button" class="photo-pick glass" @click="$refs.camera.click()">
         <span class="photo-ico">{{ icon("camera") }}</span>
@@ -66,6 +67,8 @@
         hx-encoding="multipart/form-data" hx-sync="this:drop"
         @htmx:config-request="attach($event)" @htmx:before-request="startWaiting()" @htmx:after-request="finished($event)">
     <input type="hidden" name="day" value="{{ day_value }}">
+    <input type="hidden" name="label" :value="label ? 'on' : ''">
+    <input type="hidden" name="barcode" :value="barcode">
     <div class="photo-shot" :class="busy && 'is-busy'">
       <img :src="url" alt="Your food photo">
       <template x-if="busy"><div class="photo-scan" aria-hidden="true"></div></template>
@@ -74,7 +77,7 @@
     </div>
     <div class="stack photo-fields" :class="busy && 'is-busy'" :inert="busy">
       <div class="field">
-        <div class="field-head"><label for="photo-what">What is it?</label>{{ listen_badge() }}</div>
+        <div class="field-head"><label for="photo-what" x-text="label ? 'What is it? (optional)' : 'What is it?'">What is it?</label>{{ listen_badge() }}</div>
         <div class="dictate-box" :class="listening && 'is-listening'">
           <textarea class="glass-input" id="photo-what" name="what" rows="3" maxlength="500" autocomplete="off" x-model="what" @focus="showSubmit($event)"
                     :placeholder="listening ? 'Listening…' : 'e.g. chicken burrito bowl with rice and guac'"
@@ -82,7 +85,7 @@
           {{ dictate_button() }}
         </div>
       </div>
-      <label class="toggle">
+      <label class="toggle" x-show="!label">
         <span>There's a fork in the photo for scale</span>
         <input type="checkbox" name="fork" value="on" x-model="fork">
         <span class="toggle-track" aria-hidden="true"></span>

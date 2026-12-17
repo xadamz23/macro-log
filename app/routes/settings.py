@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse
 
 from app.deps import DB, TZ, Today
 from app.forms import form_values, parse_macro_form, parse_profile_form, profile_form_values
-from app.services.app_settings import set_timezone
+from app.services.app_settings import get_barcode_scan, set_barcode_scan, set_timezone
 from app.services.clock import timezone_choices, today_in
 from app.services.profile import GOALS, SEXES, TRAINING_PLACEHOLDER, get_profile, save_profile
 from app.services.targets import resolve_targets, set_targets, target_history
@@ -43,6 +43,10 @@ def _profile_context(db, *, values=None, errors=None, saved=False) -> dict:
     }
 
 
+def _scan_context(request: Request, db, *, saved=False) -> dict:
+    return {"enabled": get_barcode_scan(db), "usda": bool(request.app.state.settings.fdc_api_key), "saved": saved}
+
+
 @router.get("/settings", response_class=HTMLResponse)
 def settings_page(request: Request, db: DB, tz: TZ, today: Today):
     context = {
@@ -50,6 +54,7 @@ def settings_page(request: Request, db: DB, tz: TZ, today: Today):
         "targets": _targets_context(db, today),
         "tzctx": _tz_context(tz, today),
         "profile": _profile_context(db),
+        "scan": _scan_context(request, db),
     }
     return templates.TemplateResponse(request, "settings.html", context)
 
@@ -89,3 +94,11 @@ async def save_profile_route(request: Request, db: DB, today: Today):
         return templates.TemplateResponse(request, "partials/profile_card.html", context, status_code=422)
     save_profile(db, form.data)
     return templates.TemplateResponse(request, "partials/profile_card.html", _profile_context(db, saved=True))
+
+
+@router.post("/settings/barcode-scan", response_class=HTMLResponse)
+async def save_barcode_scan(request: Request, db: DB):
+    """Shows or hides the log sheet's Scan a barcode row. A form posts no unchecked box, so absent means off."""
+    enabled = (await request.form()).get("enabled") == "on"
+    set_barcode_scan(db, enabled, request.app.state.settings.app_tz)
+    return templates.TemplateResponse(request, "partials/scan_card.html", _scan_context(request, db, saved=True))

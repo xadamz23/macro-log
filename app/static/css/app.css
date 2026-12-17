@@ -534,6 +534,45 @@ textarea { resize: vertical; }
 .m-protein { color: var(--protein); }
 .m-fat { color: var(--fat); }
 .m-carbs { color: var(--carbs); }
+/* Barcode scanning (log sheet): the camera with a viewfinder over it, and the lookup's answer. */
+.scan-view {
+  position: relative; aspect-ratio: 3 / 4; max-height: 52vh; width: 100%;
+  border-radius: 14px; overflow: hidden; background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Dims everything but the box the barcode goes in. */
+.scan-shade {
+  position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 34%, 10% 34%, 10% 66%, 90% 66%, 90% 34%, 0 34%);
+}
+.scan-box { position: absolute; left: 10%; right: 10%; top: 34%; bottom: 34%; pointer-events: none; }
+.scan-box i { position: absolute; width: 28px; height: 28px; border: 0 solid var(--accent); }
+.scan-box i:nth-child(1) { left: 0; top: 0; border-width: 3px 0 0 3px; border-radius: 10px 0 0 0; }
+.scan-box i:nth-child(2) { right: 0; top: 0; border-width: 3px 3px 0 0; border-radius: 0 10px 0 0; }
+.scan-box i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 10px; }
+.scan-box i:nth-child(4) { right: 0; bottom: 0; border-width: 0 3px 3px 0; border-radius: 0 0 10px 0; }
+.scan-line {
+  position: absolute; left: 6%; right: 6%; top: 50%; height: 2px;
+  background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  animation: scan-sweep 1.8s ease-in-out infinite alternate;
+}
+@keyframes scan-sweep { from { transform: translateY(-34px); } to { transform: translateY(34px); } }
+.scan-tip {
+  position: absolute; left: 12px; right: 12px; bottom: 14px;
+  text-align: center; font-size: 0.85rem; font-weight: 600; text-shadow: 0 1px 6px #000;
+}
+.scan-torch { position: absolute; right: 10px; top: 10px; background: rgb(var(--chrome) / 0.8); }
+.scan-torch svg { width: 20px; height: 20px; }
+.scan-type { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.scan-source { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.scan-source b { color: var(--text); font-weight: 600; }
+.scan-source svg { width: 16px; height: 16px; flex-shrink: 0; }
+.scan-source.is-saved { color: var(--accent); font-weight: 600; }
+.scan-edit-link { text-align: center; font-size: 0.85rem; }
+.scan-missing { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 20px 16px; margin-bottom: 0; }
+.scan-missing .photo-ico { color: var(--muted); background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); margin-bottom: 6px; }
+.scan-card-hint { margin: 10px 0 0; font-size: 0.85rem; }
 .photo-fields { transition: opacity 0.2s; }
 .photo-fields.is-busy { opacity: 0.5; }
 /* showSubmit in app.js scrolls Estimate above the keyboard; leave a gap rather than sit it on the keyboard's edge. */
@@ -541,6 +580,7 @@ textarea { resize: vertical; }
 .btn.accent:disabled { opacity: 0.85; cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
   .photo-scan::before, .describe-scan::before, .dictate.is-listening::before, .dictate.is-listening::after { display: none; }
+  .scan-line { animation: none; }
   .dictate-box.is-listening::after { animation: none; opacity: 0.7; }
   .listen-badge i { animation: none; }
   .photo-spinner { animation: none; border-color: var(--accent); }
@@ -927,20 +967,21 @@ body:has(.fab) .toast-slot { bottom: calc(var(--fab-bottom) + var(--fab) + 12px)
   .page-foods #food-add { grid-column: 2; grid-row: 2; position: sticky; top: 24px; }
 
   /* Settings: targets on the left, everything else on the right. */
-  /* Settings: targets, timezone and the quick foods link stack on the left; About me runs down the right. Placed
+  /* Settings: targets, timezone, barcode scanning and the quick foods link stack on the left; About me runs down the right. Placed
      on the grid rather than wrapped, so phones keep the cards in their order. The last row is 1fr so About me's
      extra height lands there instead of opening gaps between the left-hand cards. */
   .page-settings {
     max-width: 1100px; padding-top: 28px;
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr;
     gap: 16px; align-items: start;
   }
   .page-settings > .day-header { grid-column: 1 / -1; grid-row: 1; margin-bottom: 4px; }
   .page-settings > .card { margin-bottom: 0; }
   .page-settings > #targets-card { grid-column: 1; grid-row: 2; }
   .page-settings > #tz-card { grid-column: 1; grid-row: 3; }
-  .page-settings > .row-link { grid-column: 1; grid-row: 4; }
-  .page-settings > #profile-card { grid-column: 2; grid-row: 2 / 6; }
+  .page-settings > #scan-card { grid-column: 1; grid-row: 4; }
+  .page-settings > .row-link { grid-column: 1; grid-row: 5; }
+  .page-settings > #profile-card { grid-column: 2; grid-row: 2 / 7; }
 
   @media (prefers-reduced-motion: reduce) {
     .side-link, .wk-day, #entries .entry-row, #entries .entry-main::after, .sheet.sheet-anim { transition: none; }

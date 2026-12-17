@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -23,6 +23,8 @@ class AppSettings(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     timezone: Mapped[str] = mapped_column(String(64))
+    # Shows the log sheet's Scan a barcode row; the /barcode route works either way.
+    barcode_scan: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class Target(MacroColumns, Base):
@@ -42,6 +44,8 @@ class QuickFood(MacroColumns, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
     serving_label: Mapped[str] = mapped_column(String(50), default="")
+    # GTIN-14 (zero-padded), so a UPC-A and the EAN-13 for the same product match. See services/barcodes.py.
+    barcode: Mapped[str | None] = mapped_column(String(14), index=True, unique=True)
 
 
 class HiddenRecentFood(MacroColumns, Base):

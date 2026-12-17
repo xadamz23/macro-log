@@ -18,9 +18,11 @@ class FakeEstimator:
     def __init__(self, result=ESTIMATE):
         self.result = result
         self.calls = []
+        self.labels = []
 
-    async def __call__(self, image, media_type, description, has_fork):
+    async def __call__(self, image, media_type, description, has_fork, *, label=False):
         self.calls.append((image, media_type, description, has_fork))
+        self.labels.append(label)
         if isinstance(self.result, Exception):
             raise self.result
         return self.result

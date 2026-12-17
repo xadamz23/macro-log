@@ -21,6 +21,16 @@ as "large coke from mcdonalds". Claude's estimate is shown to check, then logged
 edit. The app doesn't store the photo.
 Without a key the option is hidden. `ANTHROPIC_MODEL` overrides the default model.
 
+## Barcode scanning
+
+"Scan a barcode" in the log sheet reads a package's barcode with the phone camera (Chrome's `BarcodeDetector`, so
+Android; elsewhere only the type-the-number field shows) and looks up its label macros. A quick food saved from a scan
+keeps the barcode, so scanning it again goes straight to that food. Lookups ask USDA FoodData Central (when
+`FDC_API_KEY` is set; a free key from https://api.data.gov/signup/) and Open Food Facts (no key) at once, and prefer
+USDA. When neither has the product, Claude can read a photo of the Nutrition Facts panel (needs `ANTHROPIC_API_KEY`).
+Settings has a switch that hides the Scan row. The camera needs HTTPS, or `localhost` (on a phone, use Chrome's
+`chrome://inspect` port forwarding to test against `make dev`).
+
 ## Local prod-like smoke test (native arm64 + Postgres)
 
 ```bash

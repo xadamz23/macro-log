@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.services.app_settings import get_timezone
+from app.services.barcodes import BarcodeLookup, HttpBarcodeLookup
 from app.services.clock import today_in
 from app.services.photo_macros import ClaudeMacroEstimator, MacroEstimator
 
@@ -43,3 +44,14 @@ def get_macro_estimator(request: Request) -> MacroEstimator | None:
 
 
 Estimator = Annotated[MacroEstimator | None, Depends(get_macro_estimator)]
+
+
+def get_barcode_lookup(request: Request) -> BarcodeLookup:
+    """Open Food Facts always; USDA FoodData Central too when there's a key. One client per app."""
+    state = request.app.state
+    if getattr(state, "barcode_lookup", None) is None:
+        state.barcode_lookup = HttpBarcodeLookup(state.settings.fdc_api_key)
+    return state.barcode_lookup
+
+
+Lookup = Annotated[BarcodeLookup, Depends(get_barcode_lookup)]

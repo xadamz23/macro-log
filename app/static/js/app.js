@@ -42,6 +42,20 @@ async function shrinkPhoto(file, maxSide = 1568) {
 }
 
 // Native date picker in the day header; an empty value means the picker was cleared.
+// A UPC-E (small packages, e.g. cans) is a UPC-A with zeros left out; the lookups know products by the full UPC-A.
+function expandUpcE(code) {
+  if (!/^[01]\d{7}$/.test(code)) return code;
+  const [system, a, b, c, d, e, last, check] = code;
+  const middle = {
+    0: `${a}${b}${last}0000${c}${d}${e}`,
+    1: `${a}${b}${last}0000${c}${d}${e}`,
+    2: `${a}${b}${last}0000${c}${d}${e}`,
+    3: `${a}${b}${c}00000${d}${e}`,
+    4: `${a}${b}${c}${d}00000${e}`,
+  }[last] ?? `${a}${b}${c}${d}${e}0000${last}`;
+  return `${system}${middle}${check}`;
+}
+
 function jumpToDay(value, today) {
   if (!value) return;
   window.location.assign(value >= today ? "/" : `/day/${value}`);
@@ -128,6 +142,9 @@ document.addEventListener("alpine:init", () => {
   // manual form, and "Edit" copies it into the manual form. Shown only when the server has an API key. On a failed
   // estimate the photo and text stay, so a retry is one tap.
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Packaged food in shops: UPC and EAN. How often the camera's frame is checked for one.
+  const SCAN_FORMATS = ["ean_13", "upc_a", "ean_8", "upc_e"];
+  const SCAN_EVERY_MS = 150;
   const DICTATE_SILENCE_MS = 10000;
   const DICTATE_MAX_MS = 120000;
   const DICTATE_FATAL = new Set(["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"]);
@@ -149,8 +166,12 @@ document.addEventListener("alpine:init", () => {
   // One session's results as text; each result event carries every result of the session so far.
   const joinResults = (results) => [...results].reduce((text, result) => mergeSpoken(text, result[0].transcript), "");
   Alpine.data("claudeLog", () => ({
-    step: null, // null (row in the sheet) → "pick" → "preview" (photo only) → "check"
+    // null (rows in the sheet) → "pick" → "preview" (photo only) → "check" with Claude; "scan" → "barcode" for a
+    // barcode (barcodeScan), whose not-found answer can go on to "pick" in label mode.
+    step: null,
     mode: "photo",
+    label: false, // photographing a Nutrition Facts panel for a barcode nobody had
+    barcode: "", // that barcode, saved with the quick food
     picked: null,
     upload: null,
     url: "",
@@ -172,7 +193,28 @@ document.addEventListener("alpine:init", () => {
     },
     start() {
       this.mode = "photo";
+      this.label = false;
+      this.barcode = "";
       this.step = "pick";
+    },
+    claudeStep() {
+      return ["pick", "preview", "check"].includes(this.step);
+    },
+    startScan() {
+      this.step = "scan";
+    },
+    labelPhoto(barcode) {
+      this.mode = "photo";
+      this.label = true;
+      this.barcode = barcode;
+      this.step = "pick";
+    },
+    // "Enter manually" for a barcode nobody had: the manual form, carrying the barcode in case it's saved.
+    manual(barcode) {
+      const form = document.getElementById("entry-form");
+      form.querySelector("[name=barcode]").value = barcode;
+      this.step = null;
+      this.$nextTick(() => form.scrollIntoView({ block: "start", behavior: "smooth" }));
     },
     setMode(mode) {
       this.cancelDictating();
@@ -232,6 +274,10 @@ document.addEventListener("alpine:init", () => {
       const form = document.getElementById("entry-form");
       for (const key of ["name", "protein", "fat", "carbs", "calories"]) {
         form.querySelector(`[name=${key}]`).value = estimate.elements[key].value;
+      }
+      // From a barcode: its serving and the barcode itself, for a quick food saved from the form.
+      for (const key of ["serving_label", "barcode"]) {
+        if (estimate.elements[key]) form.querySelector(`[name=${key}]`).value = estimate.elements[key].value;
       }
       Alpine.$data(form).caloriesTouched = true; // keep Claude's calories unless the user changes them
       this.step = null;
@@ -323,14 +369,122 @@ document.addEventListener("alpine:init", () => {
       this.stopWaiting();
       this.cancelDictating();
       if (this.url) URL.revokeObjectURL(this.url);
-      Object.assign(this, { step: null, picked: null, upload: null, url: "", what: "", fork: true });
+      Object.assign(this, { step: null, picked: null, upload: null, url: "", what: "", fork: true, label: false, barcode: "" });
     },
     back() {
       this.cancelDictating();
       if (this.step === "check") this.step = this.upload && this.mode === "photo" ? "preview" : "pick";
-      else this.step = this.step === "preview" ? "pick" : null;
+      else if (this.step === "preview") this.step = "pick";
+      else this.step = this.label ? "barcode" : null; // label mode goes back to the barcode's not-found answer
     },
   }));
+
+  // The camera for Scan a barcode, inside claudeLog (whose `step` it shares) and logSheet (whose `open` it watches).
+  // The camera runs only while the scan step shows in an open sheet on a visible page, so its light never stays on.
+  // A detected code goes through the type-the-number form, so a typed and a scanned code take the same path.
+  Alpine.data("barcodeScan", () => {
+    let stream = null; // outside Alpine's reactive proxy: a proxied MediaStream can't be a video's srcObject
+    let detector = null;
+    let timer = null;
+    let starting = false;
+    return {
+      canScan: "BarcodeDetector" in window && Boolean(navigator.mediaDevices?.getUserMedia),
+      code: "",
+      busy: false,
+      cameraError: "",
+      torch: false,
+      torchOn: false,
+      title: "",
+      init() {
+        this.$watch("step", (step) => (step === "scan" ? this.startCamera() : this.stopCamera()));
+        this.$watch("open", (open) => (open && this.step === "scan" ? this.startCamera() : this.stopCamera()));
+        this.onVisibility = () => (document.hidden ? this.stopCamera() : this.step === "scan" && this.startCamera());
+        document.addEventListener("visibilitychange", this.onVisibility);
+      },
+      destroy() {
+        this.stopCamera();
+        document.removeEventListener("visibilitychange", this.onVisibility);
+      },
+      async startCamera() {
+        if (!this.canScan || stream || starting || this.busy) return;
+        starting = true;
+        this.cameraError = "";
+        try {
+          if (!detector) {
+            const supported = await BarcodeDetector.getSupportedFormats();
+            const formats = SCAN_FORMATS.filter((format) => supported.includes(format));
+            if (!formats.length) {
+              this.canScan = false;
+              return;
+            }
+            detector = new BarcodeDetector({ formats });
+          }
+          const media = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
+            audio: false,
+          });
+          // Back, closed or hidden while the permission prompt or the camera was starting.
+          if (this.step !== "scan" || !this.open || document.hidden) {
+            media.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          stream = media;
+          const video = this.$refs.video;
+          video.srcObject = media;
+          await video.play();
+          this.torch = Boolean(media.getVideoTracks()[0]?.getCapabilities?.().torch);
+          this.detect();
+        } catch (err) {
+          this.stopCamera();
+          this.cameraError = err?.name === "NotAllowedError" ? "Camera access is off for this site" : "Couldn’t start the camera";
+        } finally {
+          starting = false;
+        }
+      },
+      stopCamera() {
+        clearTimeout(timer);
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        if (this.$refs.video) this.$refs.video.srcObject = null;
+        this.torch = false;
+        this.torchOn = false;
+      },
+      detect() {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          if (!stream) return;
+          try {
+            const [found] = await detector.detect(this.$refs.video);
+            if (found && stream) return this.found(found.format === "upc_e" ? expandUpcE(found.rawValue) : found.rawValue);
+          } catch {
+            // A frame that isn't ready yet; try the next one.
+          }
+          if (stream) this.detect();
+        }, SCAN_EVERY_MS);
+      },
+      found(value) {
+        this.stopCamera();
+        navigator.vibrate?.(40);
+        this.code = value;
+        this.$nextTick(() => this.$refs.lookup.requestSubmit());
+      },
+      toggleTorch() {
+        const track = stream?.getVideoTracks()[0];
+        if (!track) return;
+        const on = !this.torchOn;
+        track.applyConstraints({ advanced: [{ torch: on }] }).then(() => (this.torchOn = on), () => {});
+      },
+      looked(event) {
+        this.busy = false;
+        if (event.detail.successful) {
+          this.title = document.getElementById("barcode-result").querySelector("[data-title]")?.dataset.title || "";
+          this.step = "barcode";
+        } else if (this.step === "scan" && this.open) {
+          this.startCamera(); // the error toast says what went wrong; keep scanning
+        }
+      },
+    };
+  });
 
   // Bottom sheet; its body comes with the page and with the response to every write, so opening makes no request.
   Alpine.data("logSheet", (autoOpen) => ({

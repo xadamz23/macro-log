@@ -11,14 +11,29 @@
     <span>C <b class="m-carbs">{{ m.carbs|num }}g</b></span>
   </div>
 </div>
-<form class="grid-2" hx-post="/entries" hx-swap="none" hx-sync="this:drop" hx-disabled-elt="find button[type='submit']">
+<form class="stack" hx-post="/entries" hx-swap="none" hx-sync="this:drop" hx-disabled-elt="find button[type='submit']" x-data="{ save: false }">
   <input type="hidden" name="day" value="{{ day_value }}">
   <input type="hidden" name="name" value="{{ name }}">
   <input type="hidden" name="calories" value="{{ m.calories }}">
   <input type="hidden" name="protein" value="{{ m.protein|num }}">
   <input type="hidden" name="fat" value="{{ m.fat|num }}">
   <input type="hidden" name="carbs" value="{{ m.carbs|num }}">
-  <button type="button" class="btn btn-glass" @click="edit($el.form)">Edit</button>
-  <button type="submit" class="btn accent">Log it</button>
+  {% if barcode %}
+  {# Read off a label after a barcode lookup found nothing: offer to save it, with the barcode, for the next scan. #}
+  <input type="hidden" name="barcode" value="{{ barcode }}">
+  <input type="hidden" name="serving_label" value="{{ estimate.portion[:50] }}">
+  <div class="card glass stack">
+    <label class="toggle">
+      <span>Save as quick food</span>
+      <input type="checkbox" name="save_quick" value="on" x-model="save">
+      <span class="toggle-track" aria-hidden="true"></span>
+    </label>
+    <p class="hint" x-show="save" x-cloak>Saved with its barcode, so the next scan finds it.</p>
+  </div>
+  {% endif %}
+  <div class="grid-2">
+    <button type="button" class="btn btn-glass" @click="edit($el.form)">Edit</button>
+    <button type="submit" class="btn accent">Log it</button>
+  </div>
 </form>
-<p class="hint">{% if from_photo %}Estimated from your photo.{% else %}Estimated from your description, with no photo.{% endif %}</p>
+<p class="hint">{% if label %}Read from your label photo.{% elif from_photo %}Estimated from your photo.{% else %}Estimated from your description, with no photo.{% endif %}</p>

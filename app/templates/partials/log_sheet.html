@@ -1,4 +1,5 @@
 <div x-data="claudeLog" @open-log.window="reset()">
+  {% if scan_enabled %}{% include "partials/barcode_scan.html" %}{% endif %}
   {% if photo_enabled %}{% include "partials/claude_log.html" %}{% endif %}
   <div x-show="!step">
     {% if quick_foods %}

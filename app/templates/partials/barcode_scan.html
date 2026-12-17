@@ -1,0 +1,39 @@
+{# Scan a barcode: the row in the sheet, the camera with a type-the-number fallback, and the lookup's answer
+   (barcode_result, barcode_known or barcode_missing) in #barcode-result. The camera runs only while step is "scan". #}
+<button type="button" class="photo-row glass" x-show="!step" @click="startScan()">
+  <span class="photo-ico">{{ icon("barcode") }}</span>
+  <span class="photo-row-text">
+    <span class="row-title">Scan a barcode</span>
+    <span class="row-sub">Packaged food: get the label’s macros</span>
+  </span>
+</button>
+
+<div class="stack" x-show="step === 'scan' || step === 'barcode'" x-cloak x-data="barcodeScan">
+  <div class="photo-head">
+    <button type="button" class="icon-btn btn-glass" @click="step = step === 'barcode' ? 'scan' : null" :disabled="busy" aria-label="Back">‹</button>
+    <div class="section-label" x-text="step === 'barcode' ? title : 'Scan a barcode'">Scan a barcode</div>
+  </div>
+
+  <div class="stack" x-show="step === 'scan'">
+    <div class="scan-view" x-show="canScan">
+      <video x-ref="video" muted playsinline aria-label="Camera"></video>
+      <div class="scan-shade" aria-hidden="true"></div>
+      <div class="scan-box" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="scan-line" x-show="!busy && !cameraError"></div></div>
+      <button type="button" class="icon-btn btn-glass scan-torch" x-show="torch" x-cloak @click="toggleTorch()"
+              :class="torchOn && 'accent'" :aria-pressed="torchOn" aria-label="Flashlight">{{ icon("torch") }}</button>
+      <div class="scan-tip" role="status" x-text="busy ? 'Looking it up…' : cameraError || 'Fit the barcode inside the frame'"></div>
+    </div>
+    <form class="field" x-ref="lookup" hx-post="/barcode" hx-target="#barcode-result" hx-swap="innerHTML" hx-sync="this:drop"
+          @htmx:before-request="busy = true" @htmx:after-request="looked($event)">
+      <input type="hidden" name="day" value="{{ day_value }}">
+      <label for="barcode-code" x-text="canScan ? 'Camera can’t read it? Type the number' : 'Barcode number'">Barcode number</label>
+      <div class="scan-type">
+        <input class="glass-input" id="barcode-code" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="20"
+               placeholder="The digits under the bars" x-model="code">
+        <button type="submit" class="btn btn-glass" :disabled="busy || !code.trim()" x-text="busy ? 'Looking…' : 'Look up'">Look up</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="barcode-result" class="stack" x-show="step === 'barcode'"></div>
+</div>

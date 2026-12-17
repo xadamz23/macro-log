@@ -38,6 +38,10 @@ def get_quick_food(db: Session, food_id: int) -> QuickFood | None:
     return db.get(QuickFood, food_id)
 
 
+def get_quick_food_by_barcode(db: Session, barcode: str) -> QuickFood | None:
+    return db.scalar(select(QuickFood).where(QuickFood.barcode == barcode))
+
+
 def _apply(food: QuickFood, name: str, serving_label: str, macros: Macros) -> None:
     food.name = name.strip()
     food.serving_label = serving_label.strip()
@@ -47,9 +51,18 @@ def _apply(food: QuickFood, name: str, serving_label: str, macros: Macros) -> No
     food.carbs = macros.carbs
 
 
-def create_quick_food(db: Session, *, name: str, serving_label: str, macros: Macros) -> QuickFood:
+def create_quick_food(
+    db: Session, *, name: str, serving_label: str, macros: Macros, barcode: str | None = None
+) -> QuickFood:
+    """A barcode another food already has moves to this one, so a scan finds the food saved last."""
     food = QuickFood()
     _apply(food, name, serving_label, macros)
+    if barcode:
+        previous = get_quick_food_by_barcode(db, barcode)
+        if previous is not None:
+            previous.barcode = None
+            db.flush()
+        food.barcode = barcode
     db.add(food)
     db.commit()
     return food

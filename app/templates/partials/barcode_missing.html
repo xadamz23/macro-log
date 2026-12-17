@@ -1,0 +1,25 @@
+{# Neither USDA nor Open Food Facts has it (or has no nutrition for it). Either way out keeps the barcode, so a quick
+   food saved from here is found by the next scan. #}
+<div class="stack" data-title="Not found">
+  <div class="card glass scan-missing">
+    <span class="photo-ico">{{ icon("barcode") }}</span>
+    <div class="row-title">No match for this barcode</div>
+    <div class="row-sub">{{ code }} isn’t in {% if usda %}USDA or {% endif %}Open Food Facts, or has no nutrition listed.</div>
+  </div>
+  <div class="photo-picks">
+    {% if photo_enabled %}
+    <button type="button" class="photo-pick glass" @click="labelPhoto('{{ gtin }}')">
+      <span class="photo-ico">{{ icon("camera") }}</span>
+      <span class="row-title">Photo the label</span>
+      <span class="row-sub">Claude reads the Nutrition Facts</span>
+    </button>
+    {% endif %}
+    <button type="button" class="photo-pick glass" @click="manual('{{ gtin }}')">
+      <span class="photo-ico">{{ icon("pencil") }}</span>
+      <span class="row-title">Enter manually</span>
+      <span class="row-sub">Type it from the package</span>
+    </button>
+  </div>
+  <p class="hint">Save it as a quick food and the barcode goes with it, so the next scan finds it.</p>
+  <button type="button" class="btn btn-glass btn-block" @click="code = ''; step = 'scan'">Scan again</button>
+</div>

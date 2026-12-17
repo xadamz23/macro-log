@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
+from app.services.app_settings import get_barcode_scan
 from app.services.entries import day_totals, list_entries
 from app.services.foods import list_quick_foods_by_recent_use
 from app.services.history import week_of
@@ -30,6 +31,7 @@ def sheet_context(db: Session, day: date, today: date, *, photo_enabled: bool) -
         "day": day,
         "day_value": "" if day == today else day.isoformat(),
         "photo_enabled": photo_enabled,
+        "scan_enabled": get_barcode_scan(db),
         "quick_foods": list_quick_foods_by_recent_use(db),
         "values": {},
         "errors": {},

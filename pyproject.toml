@@ -15,11 +15,11 @@ dependencies = [
     "python-multipart>=0.0.32",
     "tzdata>=2026.5",
     "anthropic>=2.3.0",
+    "httpx2>=2.13.1",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.13.1",
     "pytest>=9.1",
 ]
 

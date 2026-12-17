@@ -20,3 +20,17 @@ def set_timezone(db: Session, name: str) -> None:
     else:
         row.timezone = name
     db.commit()
+
+
+def get_barcode_scan(db: Session) -> bool:
+    row = db.get(AppSettings, _ROW_ID)
+    return row.barcode_scan if row else True
+
+
+def set_barcode_scan(db: Session, enabled: bool, default_timezone: str) -> None:
+    row = db.get(AppSettings, _ROW_ID)
+    if row is None:
+        db.add(AppSettings(id=_ROW_ID, timezone=default_timezone, barcode_scan=enabled))
+    else:
+        row.barcode_scan = enabled
+    db.commit()

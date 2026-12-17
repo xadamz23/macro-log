@@ -1,6 +1,8 @@
 <form id="entry-form" class="card glass stack" hx-post="/entries" hx-swap="none" hx-sync="this:drop"
       hx-disabled-elt="find button[type='submit']" x-data="macroForm">
   <input type="hidden" name="day" value="{{ day_value }}">
+  {# Set when a scanned barcode leads here, so a quick food saved from this form keeps it. #}
+  <input type="hidden" name="barcode" value="{{ values.get('barcode', '') }}">
   {% if errors.form %}<p class="error">{{ errors.form }}</p>{% endif %}
   <div class="field{% if errors.name %} invalid{% endif %}">
     <label for="entry-name">Name (optional)</label>

@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Blank hides logging with Claude
     anthropic_api_key: str | None = None
     anthropic_model: str = "claude-opus-5-5"
+    # USDA FoodData Central key for barcode lookups (free from api.data.gov); blank uses Open Food Facts alone
+    fdc_api_key: str | None = None
 
 
 @lru_cache

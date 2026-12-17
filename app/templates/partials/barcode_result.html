@@ -1,0 +1,45 @@
+{# A product found by its barcode. Logging posts /entries like the manual form; saving keeps the barcode with the
+   quick food, so the next scan finds it there. #}
+{% set m = product.macros %}
+<form class="stack" data-title="Found it" hx-post="/entries" hx-swap="none" hx-sync="this:drop" hx-disabled-elt="find button[type='submit']"
+      x-data="{ save: false }">
+  <input type="hidden" name="day" value="{{ day_value }}">
+  <input type="hidden" name="barcode" value="{{ gtin }}">
+  <input type="hidden" name="calories" value="{{ m.calories }}">
+  <input type="hidden" name="protein" value="{{ m.protein|num }}">
+  <input type="hidden" name="fat" value="{{ m.fat|num }}">
+  <input type="hidden" name="carbs" value="{{ m.carbs|num }}">
+  <div class="estimate glass">
+    <div class="estimate-head">
+      <span class="row-title">{{ product.name }}</span>
+      <span class="estimate-kcal">{{ m.calories }} kcal</span>
+    </div>
+    {% if product.serving_label %}<div class="row-sub">Per serving: {{ product.serving_label }}</div>{% endif %}
+    <div class="estimate-macros">
+      <span>P <b class="m-protein">{{ m.protein|num }}g</b></span>
+      <span>F <b class="m-fat">{{ m.fat|num }}g</b></span>
+      <span>C <b class="m-carbs">{{ m.carbs|num }}g</b></span>
+    </div>
+  </div>
+  <div class="scan-source">{{ icon("barcode") }}<span>From <b>{{ product.source }}</b> · {{ code }}</span></div>
+  <div class="card glass stack">
+    <label class="toggle">
+      <span>Save as quick food</span>
+      <input type="checkbox" name="save_quick" value="on" x-model="save">
+      <span class="toggle-track" aria-hidden="true"></span>
+    </label>
+    <div class="field" x-show="save" x-cloak>
+      <label for="barcode-name">Name</label>
+      <input class="glass-input" id="barcode-name" type="text" name="name" maxlength="100" autocomplete="off" required value="{{ product.name }}">
+    </div>
+    <div class="field" x-show="save" x-cloak>
+      <label for="barcode-serving">Serving label</label>
+      <input class="glass-input" id="barcode-serving" type="text" name="serving_label" maxlength="50" value="{{ product.serving_label }}">
+    </div>
+    <p class="hint" x-show="save" x-cloak>Next time you scan it, it comes straight from your quick foods.</p>
+  </div>
+  <div class="grid-2">
+    <button type="button" class="btn btn-glass" @click="edit($el.form)">Edit</button>
+    <button type="submit" class="btn accent">Log it</button>
+  </div>
+</form>

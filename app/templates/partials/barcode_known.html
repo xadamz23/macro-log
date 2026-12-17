@@ -1,0 +1,28 @@
+{# A barcode saved with a quick food: log that food, with whatever edits were made to it, without a lookup. #}
+<form class="stack" data-title="In your quick foods" hx-post="/quick-foods/{{ food.id }}/log" hx-swap="none" hx-sync="this:drop"
+      hx-disabled-elt="find button[type='submit']">
+  <input type="hidden" name="day" value="{{ day_value }}">
+  <div class="estimate glass">
+    <div class="estimate-head">
+      <span class="row-title">{{ food.name }}</span>
+      <span class="estimate-kcal">{{ food.calories }} kcal</span>
+    </div>
+    {% if food.serving_label %}<div class="row-sub">{{ food.serving_label }}</div>{% endif %}
+    <div class="estimate-macros">
+      <span>P <b class="m-protein">{{ food.protein|num }}g</b></span>
+      <span>F <b class="m-fat">{{ food.fat|num }}g</b></span>
+      <span>C <b class="m-carbs">{{ food.carbs|num }}g</b></span>
+    </div>
+  </div>
+  <div class="scan-source is-saved">{{ icon("foods") }}<span>Saved from an earlier scan</span></div>
+  <div class="field">
+    <span class="field-label" id="barcode-servings">Servings</span>
+    <div class="pills" role="radiogroup" aria-labelledby="barcode-servings">
+      {% for value, label in [("0.5", "×½"), ("1", "×1"), ("1.5", "×1½"), ("2", "×2")] %}
+      <label class="pill-radio"><input type="radio" name="servings" value="{{ value }}"{% if value == "1" %} checked{% endif %}>{{ label }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  <button type="submit" class="btn accent btn-block">Log it</button>
+  <a class="hint scan-edit-link" href="/settings/foods">Edit in Quick foods</a>
+</form>

@@ -4,12 +4,14 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from starlette.datastructures import UploadFile
 
-from app.deps import DB, TZ, Estimator, Today
+from app.deps import DB, TZ, Estimator, Lookup, Today
 from app.forms import form_values, parse_macro_form, parse_servings, parse_text
 from app.services.entries import create_entry, delete_entry, get_entry, log_quick_food, update_entry
+from app.services.barcodes import normalize
 from app.services.foods import (
     create_quick_food,
     get_quick_food,
+    get_quick_food_by_barcode,
     hide_recent_food,
     recent_foods,
 )
@@ -81,7 +83,13 @@ async def create_entry_route(request: Request, db: DB, tz: TZ, today: Today, est
         context = {
             "day": day,
             "day_value": _day_value(data.get("day"), day),
-            "values": {**form.values, "name": name, "serving_label": serving_label, "save_quick": save_quick},
+            "values": {
+                **form.values,
+                "name": name,
+                "serving_label": serving_label,
+                "save_quick": save_quick,
+                "barcode": normalize(data.get("barcode") or "") or "",
+            },
             "errors": errors,
             "prefix": "entry",
         }
@@ -92,7 +100,10 @@ async def create_entry_route(request: Request, db: DB, tz: TZ, today: Today, est
 
     quick_food_id = None
     if save_quick:
-        quick_food_id = create_quick_food(db, name=name, serving_label=serving_label, macros=form.macros).id
+        barcode = normalize(data.get("barcode") or "")
+        quick_food_id = create_quick_food(
+            db, name=name, serving_label=serving_label, macros=form.macros, barcode=barcode
+        ).id
     entry = create_entry(db, day=day, macros=form.macros, name=name, quick_food_id=quick_food_id)
     return _refresh(request, db, day, today, tz, estimator, headers={"HX-Trigger": "entry-logged"})
 
@@ -125,8 +136,12 @@ async def estimate_entry(request: Request, today: Today, estimator: Estimator):
     elif not description:
         return _photo_error("Say what you had, or add a photo.", 400)
 
+    # Label mode: the photo is a Nutrition Facts panel, from a barcode nobody had.
+    label = image is not None and data.get("label") == "on"
     try:
-        estimate = await estimator(image, media_type, description, image is not None and data.get("fork") == "on")
+        estimate = await estimator(
+            image, media_type, description, image is not None and not label and data.get("fork") == "on", label=label
+        )
     except EstimateError as err:
         return _photo_error(str(err), 502)
 
@@ -136,8 +151,35 @@ async def estimate_entry(request: Request, today: Today, estimator: Estimator):
         "name": (estimate.name or description)[:100],
         "day_value": _day_value(data.get("day"), day),
         "from_photo": image is not None,
+        "label": label,
+        "barcode": normalize(data.get("barcode") or "") if label else None,
     }
     return templates.TemplateResponse(request, "partials/claude_estimate.html", context)
+
+
+@router.post("/barcode", response_class=HTMLResponse)
+async def barcode_route(request: Request, db: DB, today: Today, estimator: Estimator, lookup: Lookup):
+    """A scanned or typed barcode: the quick food saved with it, else the product from USDA or Open Food Facts."""
+    data = await request.form()
+    raw = "".join(ch for ch in str(data.get("code") or "") if ch.isdigit())
+    gtin = normalize(raw)
+    if gtin is None:
+        return _photo_error("That isn't a barcode number. It should be 8, 12 or 13 digits.", 400)
+    day = _parse_day(data.get("day"), today)
+    context = {
+        "code": raw,
+        "gtin": gtin,
+        "day_value": _day_value(data.get("day"), day),
+        "photo_enabled": estimator is not None,
+        "usda": bool(request.app.state.settings.fdc_api_key),
+    }
+    food = get_quick_food_by_barcode(db, gtin)
+    if food is not None:
+        return templates.TemplateResponse(request, "partials/barcode_known.html", {**context, "food": food})
+    product = await lookup(gtin)
+    if product is None:
+        return templates.TemplateResponse(request, "partials/barcode_missing.html", context)
+    return templates.TemplateResponse(request, "partials/barcode_result.html", {**context, "product": product})
 
 
 @router.post("/quick-foods/{food_id}/log", response_class=HTMLResponse)

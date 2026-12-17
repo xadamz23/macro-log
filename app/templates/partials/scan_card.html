@@ -1,0 +1,15 @@
+<section id="scan-card" class="card glass">
+  <h2>Barcode scanning</h2>
+  <form hx-post="/settings/barcode-scan" hx-target="#scan-card" hx-swap="outerHTML" hx-trigger="change">
+    <label class="toggle">
+      <span>Show Scan a barcode in the log sheet</span>
+      <input type="checkbox" name="enabled" value="on"{% if enabled %} checked{% endif %}>
+      <span class="toggle-track" aria-hidden="true"></span>
+    </label>
+  </form>
+  <p class="hint scan-card-hint">
+    {% if usda %}Looks packaged foods up in USDA FoodData Central, then Open Food Facts.
+    {% else %}Looks packaged foods up in Open Food Facts. Set <code>FDC_API_KEY</code> to also search USDA FoodData Central, which covers more US brands.{% endif %}
+  </p>
+  {% if saved %}<p class="flash">{{ "On" if enabled else "Off" }}</p>{% endif %}
+</section>

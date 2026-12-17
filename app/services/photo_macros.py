@@ -52,13 +52,22 @@ class PhotoEstimate:
 
 class MacroEstimator(Protocol):
     async def __call__(
-        self, image: bytes | None, media_type: str | None, description: str, has_fork: bool
+        self, image: bytes | None, media_type: str | None, description: str, has_fork: bool, *, label: bool = False
     ) -> PhotoEstimate: ...
 
 
-def build_request_text(description: str, has_fork: bool, has_photo: bool = True) -> str:
+def build_request_text(description: str, has_fork: bool, has_photo: bool = True, label: bool = False) -> str:
     if not has_photo:
         return f"Estimate the macros for this food: {description}."
+    if label:
+        parts = [
+            "This photo is a packaged food's Nutrition Facts panel. Read the values for one serving exactly as printed, "
+            "rather than estimating. \"portion\" is the serving size as the label states it. Name the product from the "
+            "package if it shows, else from the user's description, else describe it briefly."
+        ]
+        if description:
+            parts.append(f"The product is: {description}.")
+        return " ".join(parts)
     parts = ["Estimate the macros for the food in this photo."]
     if has_fork:
         parts.append("There's a regular dinner fork in the shot for scale.")
@@ -91,7 +100,7 @@ class ClaudeMacroEstimator:
         self._model = model
 
     async def __call__(
-        self, image: bytes | None, media_type: str | None, description: str, has_fork: bool
+        self, image: bytes | None, media_type: str | None, description: str, has_fork: bool, *, label: bool = False
     ) -> PhotoEstimate:
         content = []
         if image is not None:
@@ -105,7 +114,8 @@ class ClaudeMacroEstimator:
                     },
                 }
             )
-        content.append({"type": "text", "text": build_request_text(description, has_fork, has_photo=image is not None)})
+        text = build_request_text(description, has_fork, has_photo=image is not None, label=label)
+        content.append({"type": "text", "text": text})
         try:
             response = await self._client.beta.messages.create(
                 model=self._model,

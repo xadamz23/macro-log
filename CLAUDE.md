@@ -86,6 +86,14 @@ Tailwind or build step, so a new class works as soon as it's in that file.
   new color pairs before using them.
 - Write only the standard `backdrop-filter`. There's no prefixer, and Safari 18+ supports it unprefixed.
 
+## Barcode scanning
+
+`QuickFood.barcode` is a 14-digit GTIN (`barcodes.normalize`), so a UPC-A, its EAN-13 and USDA's stored form all match;
+show people the digits as scanned. `barcodeScan` in `app.js` shares `claudeLog`'s `step` ("scan" → "barcode") and runs
+the camera only while that step shows in an open sheet on a visible page: keep it that way, or the camera light stays
+on. A detected code is submitted through the type-the-number form, so both take one path. "Save as quick food" on a
+scan result starts off.
+
 ## Parked features
 
 - **Recent foods:** the log sheet's "Recent" grid (named entries from the last 30 days, top 8, each removable) is
